@@ -1763,7 +1763,7 @@ function updateMe(dt) {
     const reg = regionAt(p.pos.x, p.pos.z); let sm = 1; const hz = hazardAt(p.pos.x, p.pos.z, p.pos.y); if (hz === 'styx') sm = 0.55;
     const np = p.pos.clone().addScaledVector(mv, speed * sm * dt);
     // sea limit
-    if (H(np.x, np.z) < -2.2 && groundAt(np.x, np.z, np.y + 1) < -2.2) { np.copy(p.pos); }
+    if (np.x > SEA_X - 260 && H(np.x, np.z) < -2.2 && groundAt(np.x, np.z, np.y + 1) < -2.2) { np.copy(p.pos); }
     np.y = p.pos.y; collide(np, 0.45 * k); bodyPush(np, 0.45 * k); worldLimits(np, p);
     p.pos.x = np.x; p.pos.z = np.z;
   }
@@ -1984,7 +1984,7 @@ function enemyAI(e, dt) {
   const np = nearestPlayerTo(e.pos, 60);
   const distHome = e.pos.distanceTo(e.home);
   const face = (x, z, rate = 8) => { e.yaw += angDiff(e.yaw, Math.atan2(x - e.pos.x, z - e.pos.z)) * (1 - Math.exp(-rate * dt)); };
-  const move = (dx, dz, sp) => { const l = Math.hypot(dx, dz) || 1; const np2 = new V3(e.pos.x + dx / l * sp * dt, 0, e.pos.z + dz / l * sp * dt); np2.y = e.pos.y; collide(np2, e.r); if (!hazardAt(np2.x, np2.z, H(np2.x, np2.z)) && H(np2.x, np2.z) > -1) { e.pos.x = np2.x; e.pos.z = np2.z; } e.pos.y = groundAt(e.pos.x, e.pos.z, e.pos.y + 1); };
+  const move = (dx, dz, sp) => { const l = Math.hypot(dx, dz) || 1; const np2 = new V3(e.pos.x + dx / l * sp * dt, 0, e.pos.z + dz / l * sp * dt); np2.y = e.pos.y; collide(np2, e.r); if (!hazardAt(np2.x, np2.z, H(np2.x, np2.z)) && (np2.x < SEA_X - 260 || H(np2.x, np2.z) > -1)) { e.pos.x = np2.x; e.pos.z = np2.z; } e.pos.y = groundAt(e.pos.x, e.pos.z, e.pos.y + 1); };
   // separation
   switch (e.state) {
     case 'idle': case 'wander':
@@ -2048,7 +2048,7 @@ function updateBosses(dt) {
     const meIn = G.me && G.me.state !== 'dead' && Math.hypot(G.me.pos.x - def.x, G.me.pos.z - def.z) < def.arena;
     if (G.isHost) bossHostLogic(b, dt, meIn); else bossNetLerp(b, dt);
     if (b.active) { if (meIn) b.inside.add('me'); } else b.inside.delete('me');
-    WORLD.arenaWalls[n].visible = b.active;
+    WORLD.arenaWalls[n].visible = b.active || (!!def.req && !hasBoss(def.n) && !bossReqMet(def) && dv < 160);
     // visuals
     b.rig.position.set(b.pos.x, b.pos.y + b.flyY, b.pos.z); b.rig.rotation.y = b.yaw; b.rig.scale.setScalar(visScale(def) * b.gs);
     const st = b.atk ? b.atk : (b.stagger > 0 ? 'stagger' : b.moving ? (b.moving > 1.2 ? 'run' : 'walk') : 'idle');
